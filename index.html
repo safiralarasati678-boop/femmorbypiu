@@ -334,7 +334,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
     <label class="field">Nama produk<input id="fName" required maxlength="80" placeholder="Contoh: Kemeja Linen Oversize"></label>
     <div class="g2">
      <label class="field">Kode<input id="fCode" maxlength="20" placeholder="SS-113"></label>
-     <label class="field">Kategori<select id="fCat"><option value="Tas">Tas</option><option value="Dompet">Dompet</option><option value="Baju/Celana">Baju/Celana</option><option value="Sepatu/Sendal">Sepatu/Sendal</option><option value="Jam">Jam</option><option value="Tumbler">Tumbler</option></select></label>
+     <label class="field">Kategori<select id="fCat"><option value="Tas">Tas</option><option value="Dompet">Dompet</option><option value="Baju/Celana">Baju/Celana</option><option value="Sepatu/Sendal">Sepatu/Sendal</option><option value="Jam">Jam</option><option value="Tumblr">Tumblr</option></select></label>
     </div>
     <div class="g2">
      <label class="field">Harga normal (Rp)<input id="fNormal" type="number" inputmode="numeric" min="0" step="1000" required></label>
@@ -343,7 +343,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
     <p class="note" id="fFinal" style="margin:-4px 0 0"></p>
     <div class="g2">
      <label class="field">Ketersediaan<select id="fStock"><option value="ready">Ready stock</option><option value="po">Pre-order</option></select></label>
-     <label class="field">Ilustrasi pengganti<select id="fType"><option value="tee">Kaus</option><option value="shirt">Kemeja</option><option value="jacket">Outer / jaket</option><option value="pants">Celana</option><option value="skirt">Rok</option><option value="dress">Dress</option><option value="bag">Tas</option><option value="wallet">Dompet</option><option value="tumbler">Tumbler</option><option value="shoe">Sepatu / sendal</option><option value="watch">Jam</option><option value="hat">Topi</option></select></label>
+     <label class="field">Ilustrasi pengganti<select id="fType"><option value="tee">Kaus</option><option value="shirt">Kemeja</option><option value="jacket">Outer / jaket</option><option value="pants">Celana</option><option value="skirt">Rok</option><option value="dress">Dress</option><option value="bag">Tas</option><option value="wallet">Dompet</option><option value="tumbler">Tumblr</option><option value="shoe">Sepatu / sendal</option><option value="watch">Jam</option><option value="hat">Topi</option></select></label>
     </div>
     <div><div class="opt"><h4>Etalase</h4></div>
      <div class="checks"><label><input type="checkbox" id="tBest">Sale</label><label><input type="checkbox" id="tNew">New arrival</label></div>
@@ -397,9 +397,9 @@ const DEF = {
  hours: ''
 };
 const ETAL = [['all','Semua etalase'],['best','Sale'],['new','New arrival']];
-const CATS = ['Tas','Dompet','Baju/Celana','Sepatu/Sendal','Jam','Tumbler'];
-const CAT_TYPE = {Tas:'bag', Dompet:'wallet', 'Baju/Celana':'tee', Tumbler:'tumbler', 'Sepatu/Sendal':'shoe', Jam:'watch'};
-const CAT_OLD = {Baju:'Baju/Celana', Celana:'Baju/Celana', 'Baju & Celana':'Baju/Celana'};
+const CATS = ['Tas','Dompet','Baju/Celana','Sepatu/Sendal','Jam','Tumblr'];
+const CAT_TYPE = {Tas:'bag', Dompet:'wallet', 'Baju/Celana':'tee', Tumblr:'tumbler', 'Sepatu/Sendal':'shoe', Jam:'watch'};
+const CAT_OLD = {Baju:'Baju/Celana', Celana:'Baju/Celana', 'Baju & Celana':'Baju/Celana', Tumbler:'Tumblr'};
 const VIEWS = [
  ['home','Home','<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'],
  ['kategori','Kategori','<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'],
