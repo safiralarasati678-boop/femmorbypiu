@@ -1,4 +1,4 @@
-# Katalog Sage & Sand
+# Katalog femmorbypiu
 
 Website katalog fashion. Pembeli melihat produk, memilih warna dan ukuran, lalu memesan lewat WhatsApp.
 Admin menambah, mengubah, dan menghapus produk serta foto dari halaman Admin.
