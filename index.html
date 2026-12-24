@@ -36,11 +36,6 @@ header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px
 main{max-width:1240px;margin:auto;padding:0 16px}
 .view{display:none}.view.on{display:block}
 
-.promo{margin:16px 0;border-radius:18px;background:linear-gradient(120deg,#F9F7C7 0%,#F3E9A7 45%,#F5EDC0 70%,#E0D087 100%);color:var(--charcoal);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;overflow:hidden}
-.promo div{padding:22px}
-.promo h1{font-size:clamp(26px,5vw,44px);line-height:1.05}
-.promo p{margin:8px 0 0;opacity:.85}
-.promo svg{width:100%;height:100%;max-height:220px;display:block}
 
 .search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
 .search input{border:0;background:none;outline:0;width:100%;padding:13px 0;font-size:16px}
@@ -77,6 +72,9 @@ select,.field input,.field textarea{width:100%;background:var(--card);border:1px
 .tag.out{background:var(--charcoal);color:var(--cream)}
 .btn.soldbtn{background:var(--soft);color:var(--mute);cursor:not-allowed;opacity:1}
 #addBtn:disabled{background:var(--soft);color:var(--mute);cursor:not-allowed;opacity:1;box-shadow:none}
+.hero{margin:16px 0;border-radius:18px;overflow:hidden;background:#f7f3ea;box-shadow:0 1px 0 var(--line)}
+.hero img{display:block;width:100%;height:auto;max-height:340px;object-fit:cover}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .empty{padding:40px 16px;text-align:center;color:var(--mute);grid-column:1/-1}
 
 dialog{border:0;padding:0;border-radius:22px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -182,7 +180,6 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
  body{padding-bottom:0}
  .bnav{display:none}.topnav{display:flex}
  .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
- .promo div{padding:36px 40px}
  .cols2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
  .acols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
  .toast{bottom:28px}
@@ -194,11 +191,6 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
  main{padding:0 12px}
  .bar{padding:10px 14px}
  .brand{font-size:19px}
- .promo{margin:12px 0;border-radius:16px;grid-template-columns:minmax(0,1fr) 96px}
- .promo div{padding:16px 0 16px 16px}
- .promo h1{font-size:22px;line-height:1.15}
- .promo p{font-size:14px;line-height:1.45;margin-top:6px}
- .promo svg{max-height:150px;padding-right:6px}
  .search input{padding:11px 0}
  .chips{margin:0 -12px;padding:10px 12px 4px}
  .chips button{padding:8px 14px;min-height:40px;font-size:15px}
@@ -240,12 +232,10 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 
 <main>
  <section class="view" id="v-home">
-  <div class="promo">
-   <div>
-    <h1 id="promoTitle">Koleksi natural, harga lebih ringan</h1>
-    <p id="promoText">Linen, katun, dan rajut dalam warna tanah. Pilih, simpan ke daftar belanja, lalu pesan lewat WhatsApp.</p>
-   </div>
-   <svg viewBox="0 0 320 220" aria-hidden="true" id="promoArt"></svg>
+  <div class="hero">
+   <img src="assets/banner.jpg" alt="Femmor by Piu" width="1408" height="768" fetchpriority="high">
+   <h1 class="sr" id="promoTitle">Femmor by Piu</h1>
+   <p class="sr" id="promoText"></p>
   </div>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
    <input id="q" type="search" placeholder="Cari nama, kode, atau warna produk" aria-label="Cari produk"></label>
@@ -487,7 +477,6 @@ function slides(p) {
  if (p.photos.length) return p.photos.map((id, i) => ({html: img(id, p.name + ' foto ' + (i + 1), i > 0), id}));
  return [...p.colors.map((_, i) => ({html: art(p, i)})), {html: art(p, 0, 'back')}, {html: art(p, 0, 'detail')}];
 }
-$('promoArt').innerHTML = `<circle cx="230" cy="110" r="96" fill="#FFFDF5" opacity=".6"/><g transform="translate(110 -6) scale(.95)">${SHAPES.dress('#FFFDF5')}</g><g transform="translate(190 30) scale(.78)">${SHAPES.shirt('#33332D')}</g>`;
 
 /* ---------- state lokal pembeli ---------- */
 const st = {et:'all', cat:'', q:'', sort:'rek', stock:'all'};
