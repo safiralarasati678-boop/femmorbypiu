@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Katalog Sage &amp; Sand</title>
-<meta name="claude:search" content="Katalog toko fashion online bergaya aplikasi mobile: cari produk, pilih etalase seperti best seller atau new arrival, buka detail produk dengan galeri foto, pilih warna dan ukuran, lalu kumpulkan di daftar belanja dan pesan lewat WhatsApp. Admin bisa menambah, mengubah, dan menghapus produk serta mengunggah foto; pengunjung hanya melihat. Tampilan hijau olive, tan, dan krem dengan navigasi bawah, mirip katalog jastip atau toko online.">
+<meta name="description" content="Katalog fashion natural: lihat produk, pilih warna dan ukuran, lalu pesan lewat WhatsApp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
@@ -292,6 +292,15 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
  <section class="view" id="v-admin">
   <h2 class="pg">Admin katalog</h2>
   <div class="status" id="adminNote" hidden></div>
+  <form class="panel form" id="loginBox" hidden style="max-width:440px" autocomplete="on">
+   <p style="margin:0;color:var(--mute)">Masuk dengan akun admin untuk mengelola produk.</p>
+   <label class="field">Email<input id="lEmail" type="email" autocomplete="username" required></label>
+   <label class="field">Kata sandi<input id="lPass" type="password" autocomplete="current-password" required></label>
+   <p class="note" id="lMsg" role="status"></p>
+   <div class="actions"><button class="btn" type="submit" id="lBtn">Masuk</button><a class="btn alt" href="#home">Kembali ke katalog</a></div>
+  </form>
+  <div id="adminBox" hidden>
+  <div class="head"><span id="whoami"></span><button class="link" type="button" id="logout">Keluar</button></div>
   <div class="tabs" role="tablist">
    <button type="button" class="on" data-tab="prod">Produk</button>
    <button type="button" data-tab="set">Info toko</button>
@@ -354,6 +363,7 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
    <p class="note" id="sMsg" role="status"></p>
    <div class="actions"><button class="btn" type="submit" id="sSave">Simpan info toko</button></div>
   </form>
+  </div>
  </section>
 </main>
 
@@ -363,6 +373,9 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
 
 <dialog id="dlg" aria-label="Detail produk"><button class="close" id="dClose" aria-label="Tutup">×</button><div class="dbody" id="dBody"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
 <script>
 {
@@ -389,11 +402,13 @@ const JASTIP = [['Rina','Bandung & Cimahi','0812-0000-1101'],['Dimas','Surabaya 
 const $ = i => document.getElementById(i);
 const rp = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const HEX = /^#[0-9a-f]{6}$/i, AID = /^[A-Za-z0-9_.:-]{1,200}$/;
+const HEX = /^#[0-9a-f]{6}$/i, AID = /^[A-Za-z0-9_.\/-]{1,200}$/;
 const price = p => Math.max(0, p.normal - p.disc);
-const blob = id => '/_blob/' + encodeURIComponent(id);
+const CONF = window.KATALOG_CONFIG || {};
+const PUB = String(CONF.supabaseUrl || '').replace(/\/+$/, '') + '/storage/v1/object/public/photos/';
+const blob = id => PUB + id.split('/').map(encodeURIComponent).join('/');
 
-let P = [], CFG = {...DEF}, isAdmin = false, db = null, assets = null;
+let P = [], CFG = {...DEF}, isAdmin = false, sb = null, session = null;
 const byId = id => P.find(p => p.id === id);
 
 /* data dari database dianggap tidak tepercaya: rapikan dulu */
@@ -407,7 +422,7 @@ function clean(id, d) {
   type: ['tee','shirt','jacket','pants','skirt','dress','bag','hat'].includes(d.type) ? d.type : 'tee',
   tags: (Array.isArray(d.tags) ? d.tags : []).filter(t => ['best','mega','new'].includes(t)),
   normal, disc: Math.min(num(d.disc), normal), stock: d.stock === 'po' ? 'po' : 'ready',
-  added: Number(d.added) || 0, hidden: !!d.hidden, desc: s(d.desc, 600),
+  added: Date.parse(d.created_at) || Number(d.added) || 0, hidden: !!d.hidden, desc: s(d.descr ?? d.desc, 600),
   colors: colors.length ? colors : [{n: 'Standar', h: '#bca78d'}],
   sizes: (Array.isArray(d.sizes) ? d.sizes : []).map(x => s(x, 20)).filter(Boolean).slice(0, 20),
   photos: (Array.isArray(d.photos) ? d.photos : []).filter(x => typeof x === 'string' && AID.test(x)).slice(0, 12)
@@ -476,7 +491,8 @@ let view = 'home';
 function markNav() { document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view)); }
 function route() {
  const v = (location.hash || '#home').slice(1);
- view = VIEWS.some(x => x[0] === v) && (v !== 'admin' || isAdmin) ? v : 'home';
+ view = VIEWS.some(x => x[0] === v) ? v : 'home';
+ if (view === 'admin') renderGate();
  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + view));
  markNav();
  if (view === 'daftar') renderCart();
@@ -719,7 +735,7 @@ function editProduct(id) {
 }
 function renderPhotos() {
  $('photos').innerHTML = edit.photos.map((ph, i) => `<div class="ph"><img src="${ph.file ? ph.url : blob(ph.id)}" alt="Foto ${i + 1}">${i === 0 ? '<span class="main">Utama</span>' : `<button type="button" class="m" data-main="${i}">Jadikan utama</button>`}<button type="button" class="x" data-rmph="${i}" aria-label="Hapus foto ${i + 1}">×</button></div>`).join('')
-  + (assets ? `<label class="drop"><input type="file" id="fFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple>+ Tambah foto</label>` : '<p class="note">Unggah foto hanya bisa oleh Editor artifact.</p>');
+  + (isAdmin ? `<label class="drop"><input type="file" id="fFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple>+ Tambah foto</label>` : '');
 }
 $('photos').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
@@ -753,14 +769,16 @@ async function shrink(file) {
  } catch (e) { return file; }
 }
 function errMsg(e) {
- if (e?.code === 'quota_exceeded') return 'Penyimpanan penuh. Hapus produk atau foto lama dulu.';
- if (e?.code === 'invalid_argument') return 'Akun ini tidak punya izin mengubah katalog.';
- if (e?.code === 'unsupported_type') return e.message;
- return 'Gagal menyimpan: ' + (e?.message || 'coba lagi sebentar lagi.');
+ const m = String(e?.message || e || '');
+ if (/row-level security|permission|not authorized|unauthorized|jwt/i.test(m)) return 'Akun ini tidak punya izin admin, atau sesi sudah habis. Coba keluar lalu masuk lagi.';
+ if (/exceeded|quota|too large|payload/i.test(m)) return 'File terlalu besar atau penyimpanan penuh.';
+ if (/fetch|network/i.test(m)) return 'Koneksi terputus. Coba lagi.';
+ return 'Gagal menyimpan: ' + (m || 'coba lagi sebentar lagi.');
 }
+const must = r => { if (r.error) throw r.error; return r.data; };
 $('pform').addEventListener('submit', async e => {
  e.preventDefault();
- if (!db || !edit) return;
+ if (!sb || !isAdmin || !edit) return;
  const btn = $('saveBtn'); btn.disabled = true;
  const msg = t => $('fMsg').textContent = t;
  try {
@@ -769,42 +787,45 @@ $('pform').addEventListener('submit', async e => {
   for (const ph of edit.photos) {
    if (ph.id) { ids.push(ph.id); continue; }
    msg(`Mengunggah foto ${++done} dari ${pend}…`);
-   const r = await assets.upload(await shrink(ph.file));
-   URL.revokeObjectURL(ph.url); ph.id = r.id; delete ph.file; ids.push(r.id);
+   const b = await shrink(ph.file);
+   const ext = b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : b.type === 'image/gif' ? 'gif' : 'jpg';
+   const path = `${crypto.randomUUID()}.${ext}`;
+   must(await sb.storage.from('photos').upload(path, b, {contentType: b.type || 'image/jpeg', cacheControl: '31536000', upsert: false}));
+   URL.revokeObjectURL(ph.url); ph.id = path; delete ph.file; ids.push(path);
   }
   msg('Menyimpan produk…');
-  const old = edit.id ? byId(edit.id) : null;
-  const data = {
+  const row = {
    name: $('fName').value.trim(), code: $('fCode').value.trim(), cat: $('fCat').value.trim() || 'Lainnya',
    type: $('fType').value, stock: $('fStock').value,
    tags: [['tBest','best'],['tMega','mega'],['tNew','new']].filter(([i]) => $(i).checked).map(x => x[1]),
    normal: Math.max(0, Math.round(Number($('fNormal').value) || 0)), disc: Math.max(0, Math.round(Number($('fDisc').value) || 0)),
    colors: [...document.querySelectorAll('#crows .crow')].map(r => ({n: r.querySelector('.cn').value.trim(), h: r.querySelector('.ch').value})).filter(c => c.n),
    sizes: $('fSizes').value.split(',').map(s => s.trim()).filter(Boolean),
-   desc: $('fDesc').value.trim(), hidden: $('fHidden').checked, photos: ids,
-   added: old?.added || Date.now()
+   descr: $('fDesc').value.trim(), hidden: $('fHidden').checked, photos: ids
   };
-  data.disc = Math.min(data.disc, data.normal);
-  const ref = edit.id ? db.doc('products/' + edit.id) : db.collection('products').doc();
-  await ref.set(data);
-  for (const id of edit.removed) { try { await assets.delete(id); } catch (er) {} }
-  edit.id = ref.id; edit.removed = [];
-  toast('Produk tersimpan'); msg('Tersimpan. Pembeli langsung melihat perubahan ini.');
+  row.disc = Math.min(row.disc, row.normal);
+  if (edit.id) must(await sb.from('products').update(row).eq('id', edit.id));
+  else edit.id = must(await sb.from('products').insert(row).select('id').single()).id;
+  if (edit.removed.length) await sb.storage.from('photos').remove(edit.removed);
+  edit.removed = [];
+  toast('Produk tersimpan'); msg('Tersimpan. Pembeli melihat perubahan ini saat membuka atau memuat ulang katalog.');
   $('fTitle').textContent = 'Ubah produk'; $('delBtn').hidden = false;
-  renderPhotos(); renderAdmin();
+  await loadProducts();
+  renderPhotos();
  } catch (er) { msg(errMsg(er)); renderPhotos(); }
  btn.disabled = false;
 });
 $('delBtn').addEventListener('click', async () => {
- if (!edit?.id) return;
+ if (!edit?.id || !sb) return;
  const b = $('delBtn');
  if (!edit.armed) { edit.armed = true; b.textContent = 'Ketuk lagi untuk menghapus permanen'; setTimeout(() => { if (edit) { edit.armed = false; b.textContent = 'Hapus produk'; } }, 4000); return; }
  b.disabled = true;
  const p = byId(edit.id);
  try {
-  await db.doc('products/' + edit.id).delete();
-  for (const id of [...(p?.photos || []), ...edit.removed]) { try { await assets.delete(id); } catch (er) {} }
-  toast('Produk dihapus'); editProduct(null);
+  must(await sb.from('products').delete().eq('id', edit.id));
+  const ph = [...(p?.photos || []), ...edit.removed];
+  if (ph.length) await sb.storage.from('photos').remove(ph);
+  toast('Produk dihapus'); await loadProducts(); editProduct(null);
  } catch (er) { $('fMsg').textContent = errMsg(er); }
  b.disabled = false;
 });
@@ -814,50 +835,77 @@ function fillSettings() {
  $('sWa').value = CFG.wa; $('sAddr').value = CFG.addr; $('sHours').value = CFG.hours;
 }
 $('tab-set').addEventListener('submit', async e => {
- e.preventDefault(); if (!db) return;
+ e.preventDefault(); if (!sb || !isAdmin) return;
  const b = $('sSave'); b.disabled = true;
  const wa = $('sWa').value.replace(/\D/g, '').replace(/^0/, '62');
- const data = {store: $('sName').value.trim() || DEF.store, title: $('sTitle').value.trim() || DEF.title, text: $('sText').value.trim(), wa, addr: $('sAddr').value.trim(), hours: $('sHours').value.trim()};
- try { await db.doc('settings/store').set(data); $('sWa').value = wa; $('sMsg').textContent = 'Info toko tersimpan.'; toast('Info toko tersimpan'); }
+ const row = {id: 1, store: $('sName').value.trim() || DEF.store, title: $('sTitle').value.trim() || DEF.title, text: $('sText').value.trim(), wa, addr: $('sAddr').value.trim(), hours: $('sHours').value.trim()};
+ try { must(await sb.from('settings').upsert(row)); $('sWa').value = wa; $('sMsg').textContent = 'Info toko tersimpan.'; toast('Info toko tersimpan'); setCfg(row); }
  catch (er) { $('sMsg').textContent = errMsg(er); }
  b.disabled = false;
 });
 
-/* ================= SAMBUNG KE DATABASE ================= */
+/* ---------- login admin ---------- */
+function renderGate() {
+ const ready = !!sb;
+ $('adminNote').hidden = ready; if (!ready) $('adminNote').textContent = 'Website belum tersambung ke Supabase. Isi file config.js terlebih dulu.';
+ $('loginBox').hidden = !ready || !!session;
+ $('adminBox').hidden = !isAdmin;
+ if (ready && session && !isAdmin) { $('adminNote').hidden = false; $('adminNote').textContent = 'Akun ini belum terdaftar sebagai admin. Tambahkan di tabel admins (lihat README).'; $('loginBox').hidden = true; }
+ if (session) $('whoami').textContent = 'Masuk sebagai ' + (session.user?.email || 'admin');
+}
+$('loginBox').addEventListener('submit', async e => {
+ e.preventDefault(); if (!sb) return;
+ const b = $('lBtn'); b.disabled = true; $('lMsg').textContent = 'Memeriksa…';
+ const {error} = await sb.auth.signInWithPassword({email: $('lEmail').value.trim(), password: $('lPass').value});
+ $('lMsg').textContent = error ? 'Email atau kata sandi salah.' : '';
+ if (!error) $('lPass').value = '';
+ b.disabled = false;
+});
+$('logout').addEventListener('click', async () => { await sb?.auth.signOut(); });
+
+async function checkAdmin(s) {
+ session = s || null;
+ let ok = false;
+ if (session) { const r = await sb.rpc('is_admin'); ok = r.data === true; }
+ const changed = ok !== isAdmin; isAdmin = ok;
+ renderNav(); renderGate();
+ if (changed) { await loadProducts(); if (isAdmin) { editProduct(null); fillSettings(); } }
+}
+
+/* ================= DATA DARI SUPABASE ================= */
+const status = t => { $('status').hidden = !t; $('status').textContent = t || ''; };
+function setCfg(d) {
+ d = d || {};
+ const str = (v, n, f) => typeof v === 'string' ? v.slice(0, n) : f;
+ CFG = {store: str(d.store, 40, DEF.store) || DEF.store, title: str(d.title, 70, DEF.title) || DEF.title, text: str(d.text, 200, DEF.text),
+  wa: str(d.wa, 16, '').replace(/\D/g, ''), addr: str(d.addr, 200, ''), hours: str(d.hours, 100, '')};
+ renderCfg();
+}
+async function loadProducts() {
+ const r = await sb.from('products').select('*').order('created_at', {ascending: false});
+ if (r.error) { status('Katalog gagal dimuat. Muat ulang halaman sebentar lagi.'); return; }
+ P = r.data.map(d => clean(d.id, d));
+ loaded = true; status('');
+ renderGrid(); renderCats(); renderAdmin(); badge();
+ if (view === 'daftar') renderCart();
+}
+
 renderNav(); renderCfg(); renderGrid(); route();
 
 async function start() {
- const status = t => { $('status').hidden = !t; $('status').textContent = t || ''; };
- const use = n => self.claude?.use ? self.claude.use(n) : Promise.resolve(null);
- db = await use('db');
- if (!db) { status('Katalog belum bisa dimuat. Masuk ke akun claude.ai lalu buka lagi tautan ini.'); return; }
- const user = await use('user');
- isAdmin = !!(await user?.canEdit());
- if (isAdmin) {
-  assets = await use('assets');
-  renderNav(); route(); editProduct(null); fillSettings();
- }
- let timer = setTimeout(() => status(loaded ? 'Data mungkin belum yang terbaru, koneksi lambat.' : 'Katalog belum bisa dijangkau. Periksa koneksi, halaman akan memuat sendiri.'), 10000);
- db.collection('products').onSnapshot(snap => {
-  P = snap.docs.map(d => clean(d.id, d.data()));
-  if (!snap.metadata.fromCache) { clearTimeout(timer); status(''); }
-  loaded = true;
-  renderGrid(); renderCats(); renderAdmin(); badge();
-  if (view === 'daftar') renderCart();
- }, err => { clearTimeout(timer); status(err.code === 'revoked' ? 'Akses ke katalog berakhir.' : 'Katalog gagal dimuat.'); });
- let setFilled = false;
- db.doc('settings/store').onSnapshot(s => {
-  const d = s.exists ? s.data() : {};
-  const str = (v, n, f) => typeof v === 'string' ? v.slice(0, n) : f;
-  CFG = {store: str(d.store, 40, DEF.store) || DEF.store, title: str(d.title, 70, DEF.title) || DEF.title, text: str(d.text, 200, DEF.text),
-   wa: str(d.wa, 16, '').replace(/\D/g, ''), addr: str(d.addr, 200, ''), hours: str(d.hours, 100, '')};
-  renderCfg();
-  if (isAdmin && !s.metadata.fromCache && !setFilled) { setFilled = true; if (!$('tab-set').contains(document.activeElement)) fillSettings(); }
- }, () => {});
+ const ok = window.supabase?.createClient && /^https:\/\/.+/.test(CONF.supabaseUrl || '') && CONF.supabaseAnonKey && !/GANTI/.test(CONF.supabaseUrl + CONF.supabaseAnonKey);
+ if (!ok) { status('Website belum tersambung ke database. Admin perlu mengisi file config.js (lihat README).'); renderGate(); return; }
+ sb = window.supabase.createClient(CONF.supabaseUrl, CONF.supabaseAnonKey);
+ const timer = setTimeout(() => { if (!loaded) status('Katalog lambat dimuat. Periksa koneksi internet.'); }, 10000);
+ sb.from('settings').select('*').eq('id', 1).maybeSingle().then(r => { if (!r.error) setCfg(r.data); });
+ await loadProducts();
+ clearTimeout(timer);
+ const {data} = await sb.auth.getSession();
+ await checkAdmin(data.session);
+ sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(() => checkAdmin(s), 0); });
 }
 start();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#q,#sort,#stock,#oName,#oAddr,#oNote').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
