@@ -148,8 +148,6 @@ h2.pg{font-size:clamp(26px,4vw,36px);margin:20px 0 12px}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}
 .checks input{width:18px;height:18px;accent-color:var(--olive)}
-.crow{display:grid;grid-template-columns:minmax(0,1fr) 52px 44px;gap:8px;margin-bottom:8px}
-.crow input[type=color]{width:52px;height:44px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .xbtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .ph{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:var(--pic);border:1px solid var(--line)}
@@ -348,10 +346,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
     <div><div class="opt"><h4>Etalase</h4></div>
      <div class="checks"><label><input type="checkbox" id="tBest">Sale</label><label><input type="checkbox" id="tNew">New arrival</label></div>
     </div>
-    <div><div class="opt"><h4>Warna</h4></div>
-     <div id="crows"></div>
-     <button class="btn alt" type="button" id="addColor">+ Tambah warna</button>
-    </div>
+    <label class="field">Warna (pisahkan dengan koma)<input id="fColors" maxlength="200" placeholder="White, Grey, Red"></label>
     <label class="field">Ukuran (pisahkan dengan koma)<input id="fSizes" maxlength="120" placeholder="S, M, L, XL"></label>
     <label class="field">Deskripsi<textarea id="fDesc" rows="3" maxlength="600" placeholder="Bahan, potongan, ukuran detail"></textarea></label>
     <div class="checks"><label><input type="checkbox" id="fHidden">Sembunyikan dari pembeli</label></div>
@@ -717,13 +712,14 @@ $('aq').addEventListener('input', renderAdmin);
 $('alist').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) { editProduct(b.dataset.edit); $('pform').scrollIntoView({behavior:'smooth', block:'start'}); } });
 $('newBtn').addEventListener('click', () => { editProduct(null); $('fName').focus(); });
 
-function colorRow(n = '', h = '#bca78d') {
- const d = document.createElement('div'); d.className = 'crow';
- d.innerHTML = `<input class="cn" maxlength="30" placeholder="Nama warna" aria-label="Nama warna" value="${esc(n)}"><input type="color" class="ch" aria-label="Contoh warna" value="${HEX.test(h) ? h : '#bca78d'}"><button type="button" class="xbtn" aria-label="Hapus warna">×</button>`;
- $('crows').append(d);
-}
-$('addColor').addEventListener('click', () => { colorRow(); $('crows').lastElementChild.querySelector('.cn').focus(); });
-$('crows').addEventListener('click', e => { if (e.target.closest('.xbtn')) e.target.closest('.crow').remove(); });
+/* tebak contoh warna dari namanya, untuk titik warna & ilustrasi */
+const NAMED = {putih:'#f4f1ea',white:'#f4f1ea',offwhite:'#f1ebdd',broken:'#f1ebdd',gading:'#f1ebdd',ivory:'#f1ebdd',cream:'#efe6d3',krem:'#efe6d3',
+ hitam:'#2e2e2b',black:'#2e2e2b',abu:'#9a9a96',grey:'#9a9a96',gray:'#9a9a96',silver:'#c4c4c4',merah:'#c0392b',red:'#c0392b',maroon:'#7b2232',
+ pink:'#e8a2b4',dusty:'#c99aa0',biru:'#3c6ea8',blue:'#3c6ea8',navy:'#26324f',denim:'#4b6584',hijau:'#5f8a5a',green:'#5f8a5a',sage:'#8a9270',
+ olive:'#727957',army:'#5b6145',kuning:'#e8c547',yellow:'#e8c547',mustard:'#c9a23a',orange:'#e07b39',oranye:'#e07b39',ungu:'#8a5fa8',purple:'#8a5fa8',
+ lilac:'#b9a3d0',coklat:'#7a5a40',cokelat:'#7a5a40',brown:'#7a5a40',mocca:'#a88a6d',coffee:'#6f4e37',tan:'#bca78d',khaki:'#a39a72',beige:'#d8c7a8',
+ nude:'#d9b99b',pasir:'#cdb99c',gold:'#d4af37',emas:'#d4af37',tosca:'#3aa6a0',teal:'#2f7f7a',mint:'#a8d8c0',peach:'#f2b8a0',salem:'#e9a48f',terracotta:'#c46b4e'};
+const guessHex = n => { const w = n.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/); for (const x of w) if (NAMED[x]) return NAMED[x]; return '#E0D087'; };
 
 function editProduct(id) {
  const p = id ? byId(id) : null;
@@ -733,7 +729,7 @@ function editProduct(id) {
  $('fNormal').value = p ? p.normal : ''; $('fDisc').value = p ? p.disc : 0;
  $('fStock').value = p?.stock || 'ready'; $('fType').value = p?.type || 'tee';
  $('tBest').checked = !!p?.tags.includes('best'); $('tNew').checked = p ? p.tags.includes('new') : true;
- $('crows').innerHTML = ''; (p ? p.colors : [{n:'', h:'#bca78d'}]).forEach(c => colorRow(c.n, c.h));
+ $('fColors').value = p ? p.colors.filter(c => c.n !== 'Standar').map(c => c.n).join(', ') : '';
  $('fSizes').value = p ? p.sizes.join(', ') : ''; $('fDesc').value = p?.desc || ''; $('fHidden').checked = !!p?.hidden;
  $('delBtn').hidden = !p; $('delBtn').textContent = 'Hapus produk';
  $('fMsg').textContent = '';
@@ -806,7 +802,7 @@ $('pform').addEventListener('submit', async e => {
    type: $('fType').value, stock: $('fStock').value,
    tags: [['tBest','best'],['tNew','new']].filter(([i]) => $(i).checked).map(x => x[1]),
    normal: Math.max(0, Math.round(Number($('fNormal').value) || 0)), disc: Math.max(0, Math.round(Number($('fDisc').value) || 0)),
-   colors: [...document.querySelectorAll('#crows .crow')].map(r => ({n: r.querySelector('.cn').value.trim(), h: r.querySelector('.ch').value})).filter(c => c.n),
+   colors: $('fColors').value.split(',').map(n => n.trim().slice(0, 30)).filter(Boolean).slice(0, 12).map(n => ({n, h: guessHex(n)})),
    sizes: $('fSizes').value.split(',').map(s => s.trim()).filter(Boolean),
    descr: $('fDesc').value.trim(), hidden: $('fHidden').checked, photos: ids
   };
