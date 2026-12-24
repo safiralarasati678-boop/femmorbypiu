@@ -299,8 +299,8 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
    <p class="note" id="lMsg" role="status"></p>
    <div class="actions"><button class="btn" type="submit" id="lBtn">Masuk</button><a class="btn alt" href="#home">Kembali ke katalog</a></div>
   </form>
+  <div class="head" id="sessBar" hidden><span id="whoami"></span><button class="link" type="button" id="logout">Keluar</button></div>
   <div id="adminBox" hidden>
-  <div class="head"><span id="whoami"></span><button class="link" type="button" id="logout">Keluar</button></div>
   <div class="tabs" role="tablist">
    <button type="button" class="on" data-tab="prod">Produk</button>
    <button type="button" data-tab="set">Info toko</button>
@@ -851,6 +851,7 @@ function renderGate() {
  $('loginBox').hidden = !ready || !!session;
  $('adminBox').hidden = !isAdmin;
  if (ready && session && !isAdmin) { $('adminNote').hidden = false; $('adminNote').textContent = 'Akun ini belum terdaftar sebagai admin. Tambahkan di tabel admins (lihat README).'; $('loginBox').hidden = true; }
+ $('sessBar').hidden = !session;
  if (session) $('whoami').textContent = 'Masuk sebagai ' + (session.user?.email || 'admin');
 }
 $('loginBox').addEventListener('submit', async e => {
