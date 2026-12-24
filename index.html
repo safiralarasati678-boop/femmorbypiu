@@ -189,6 +189,45 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
  .toast{bottom:28px}
 }
 @media(max-width:420px){.price{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.price>div:last-child{grid-column:1/-1}}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+.chips{scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+@media(max-width:600px){
+ main{padding:0 12px}
+ .bar{padding:10px 14px}
+ .brand{font-size:19px}
+ .promo{margin:12px 0;border-radius:16px;grid-template-columns:minmax(0,1fr) 96px}
+ .promo div{padding:16px 0 16px 16px}
+ .promo h1{font-size:22px;line-height:1.15}
+ .promo p{font-size:14px;line-height:1.45;margin-top:6px}
+ .promo svg{max-height:150px;padding-right:6px}
+ .search input{padding:11px 0}
+ .chips{margin:0 -12px;padding:10px 12px 4px}
+ .chips button{padding:8px 14px;min-height:40px;font-size:15px}
+ .filters{gap:8px;margin:4px 0 12px}
+ select{font-size:15px;padding:9px 10px}
+ .head h2{font-size:20px}
+ .grid{gap:10px}
+ .card{border-radius:14px}
+ .info{padding:10px;gap:2px}
+ .info h3{font-size:15px;line-height:1.25}
+ .cols,.norm{font-size:13px}
+ .off{font-size:13px;padding:1px 6px}
+ .now{font-size:17px;gap:5px;margin:2px 0 8px}
+ .sale{font-size:12px;padding:1px 6px}
+ .info .btn{font-size:14px;padding:8px 6px;min-height:42px;border-radius:10px}
+ .tag{top:8px;left:8px;font-size:12px}
+ dialog{width:100%;max-width:100%;max-height:92vh;margin:auto 0 0;border-radius:22px 22px 0 0}
+ dialog[open]{animation:up .25s ease-out}
+ .dbody{padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+ .gal>div{max-height:52vh}
+ .dname{font-size:21px}
+ .price{padding:12px}
+ #addBtn{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 6px 18px rgb(51 51 45/.25)}
+ h2.pg{font-size:24px;margin:16px 0 10px}
+ .item{grid-template-columns:64px minmax(0,1fr);gap:10px}
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
