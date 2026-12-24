@@ -90,7 +90,7 @@ create policy "admin hapus foto" on storage.objects
 insert into public.settings (id, store, title, text, wa, addr, hours) values
 (1, 'femmorbypiu', 'Koleksi natural, harga lebih ringan',
  'Linen, katun, dan rajut dalam warna tanah. Pilih, simpan ke daftar belanja, lalu pesan lewat WhatsApp.',
- '6281234567890', 'Jl. Kenanga No. 12, Kemang, Jakarta Selatan',
+ '6285190023040', 'Jl. Kenanga No. 12, Kemang, Jakarta Selatan',
  'Buka Senin–Sabtu, 10.00–18.00. Bisa ambil pesanan langsung di toko.')
 on conflict (id) do nothing;
 

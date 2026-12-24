@@ -254,12 +254,17 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
 
  <section class="view" id="v-cara">
   <h2 class="pg">Cara belanja</h2>
+  <div class="panel" style="margin-bottom:12px;background:var(--soft);border-color:var(--tan)">
+   <b style="font:600 19px Jost,sans-serif">Limited stok, first pay first get</b>
+   <span>Stok yang sudah sold akan dihapus dari katalog. Produk yang masih tampil berarti masih tersedia, tetapi pesanan diproses sesuai urutan pembayaran.</span>
+   <a class="btn alt" style="justify-self:start" href="https://whatsapp.com/channel/0029VbCW222FcowBs3IZ9h3E" target="_blank" rel="noopener">Ikuti update stok di channel WhatsApp</a>
+  </div>
   <ol class="steps">
    <li><div><b>Pilih produk</b><span>Cari lewat kolom pencarian, etalase, atau kategori. Ketuk foto untuk melihat detail dan galeri.</span></div></li>
    <li><div><b>Tentukan warna dan ukuran</b><span>Pilih varian dan jumlah, lalu ketuk "Tambah ke daftar belanja".</span></div></li>
    <li><div><b>Cek daftar belanja</b><span>Ubah jumlah atau hapus item. Total dan potongan harga dihitung otomatis.</span></div></li>
-   <li><div><b>Kirim pesanan</b><span>Isi nama dan alamat, lalu ketuk "Pesan via WhatsApp". Admin akan membalas dengan ongkir dan nomor rekening.</span></div></li>
-   <li><div><b>Bayar dan konfirmasi</b><span>Kirim bukti transfer. Pesanan ready stock dikirim 1–2 hari kerja, pre-order 10–14 hari.</span></div></li>
+   <li><div><b>Kirim format order</b><span>Isi nama dan alamat, lalu ketuk "Pesan via WhatsApp". Format order langsung terisi otomatis, tinggal kirim. Chat dibalas dari yang paling bawah, jadi tidak perlu mengirim pesan berulang. Admin akan membalas dengan ongkir dan nomor rekening.</span></div></li>
+   <li><div><b>Bayar dan konfirmasi</b><span>Kirim bukti transfer. Siapa yang bayar lebih dulu, dia yang dapat barangnya. Pesanan ready stock dikirim 1–2 hari kerja, pre-order 10–14 hari.</span></div></li>
   </ol>
  </section>
 
@@ -368,7 +373,7 @@ footer{max-width:1240px;margin:28px auto 0;padding:20px 16px;color:var(--mute);f
  </section>
 </main>
 
-<footer id="foot">© femmorbypiu · Katalog fashion natural</footer>
+<footer><span id="foot">© femmorbypiu · Katalog fashion natural</span> · <a href="https://whatsapp.com/channel/0029VbCW222FcowBs3IZ9h3E" target="_blank" rel="noopener" style="color:inherit">Channel WhatsApp</a></footer>
 
 <nav class="bnav" id="bnav"></nav>
 
@@ -384,7 +389,7 @@ const DEF = {
  store: 'femmorbypiu',
  title: 'Koleksi natural, harga lebih ringan',
  text: 'Linen, katun, dan rajut dalam warna tanah. Pilih, simpan ke daftar belanja, lalu pesan lewat WhatsApp.',
- wa: '',
+ wa: '6285190023040',
  addr: '',
  hours: ''
 };
@@ -674,7 +679,7 @@ function updWa() {
  const ok = /^\d{8,15}$/.test(CFG.wa);
  $('waBtn').hidden = !ok;
  $('waBtn').href = ok && liveCart().length ? `https://wa.me/${CFG.wa}?text=${encodeURIComponent(orderText())}` : '#daftar';
- $('waNote').textContent = ok ? `Pesanan dikirim ke WhatsApp admin +${CFG.wa}. Ongkir dikonfirmasi admin.` : 'Nomor WhatsApp admin belum diisi. Salin pesanan lalu kirim ke admin.';
+ $('waNote').textContent = ok ? `Pesanan dikirim ke WhatsApp admin +${CFG.wa}. Chat dibalas dari yang paling bawah. Limited stok: first pay first get.` : 'Nomor WhatsApp admin belum diisi. Salin pesanan lalu kirim ke admin.';
 }
 $('cart').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
