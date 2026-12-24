@@ -334,7 +334,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
     <label class="field">Nama produk<input id="fName" required maxlength="80" placeholder="Contoh: Kemeja Linen Oversize"></label>
     <div class="g2">
      <label class="field">Kode<input id="fCode" maxlength="20" placeholder="SS-113"></label>
-     <label class="field">Kategori<select id="fCat"><option value="Tas">Tas</option><option value="Dompet">Dompet</option><option value="Baju &amp; Celana">Baju &amp; Celana</option><option value="Sepatu/Sendal">Sepatu/Sendal</option><option value="Jam">Jam</option><option value="Tumbler">Tumbler</option></select></label>
+     <label class="field">Kategori<select id="fCat"><option value="Tas">Tas</option><option value="Dompet">Dompet</option><option value="Baju/Celana">Baju/Celana</option><option value="Sepatu/Sendal">Sepatu/Sendal</option><option value="Jam">Jam</option><option value="Tumbler">Tumbler</option></select></label>
     </div>
     <div class="g2">
      <label class="field">Harga normal (Rp)<input id="fNormal" type="number" inputmode="numeric" min="0" step="1000" required></label>
@@ -397,9 +397,9 @@ const DEF = {
  hours: ''
 };
 const ETAL = [['all','Semua etalase'],['best','Sale'],['new','New arrival']];
-const CATS = ['Tas','Dompet','Baju & Celana','Sepatu/Sendal','Jam','Tumbler'];
-const CAT_TYPE = {Tas:'bag', Dompet:'wallet', 'Baju & Celana':'tee', Tumbler:'tumbler', 'Sepatu/Sendal':'shoe', Jam:'watch'};
-const CAT_OLD = {Baju:'Baju & Celana', Celana:'Baju & Celana'};
+const CATS = ['Tas','Dompet','Baju/Celana','Sepatu/Sendal','Jam','Tumbler'];
+const CAT_TYPE = {Tas:'bag', Dompet:'wallet', 'Baju/Celana':'tee', Tumbler:'tumbler', 'Sepatu/Sendal':'shoe', Jam:'watch'};
+const CAT_OLD = {Baju:'Baju/Celana', Celana:'Baju/Celana', 'Baju & Celana':'Baju/Celana'};
 const VIEWS = [
  ['home','Home','<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'],
  ['kategori','Kategori','<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'],
@@ -729,7 +729,7 @@ function editProduct(id) {
  const p = id ? byId(id) : null;
  edit = {id: p ? p.id : null, photos: p ? p.photos.map(x => ({id: x})) : [], removed: [], armed: false};
  $('fTitle').textContent = p ? 'Ubah produk' : 'Produk baru';
- $('fName').value = p?.name || ''; $('fCode').value = p?.code || ''; $('fCat').value = CATS.includes(p?.cat) ? p.cat : 'Baju & Celana';
+ $('fName').value = p?.name || ''; $('fCode').value = p?.code || ''; $('fCat').value = CATS.includes(p?.cat) ? p.cat : 'Baju/Celana';
  $('fNormal').value = p ? p.normal : ''; $('fDisc').value = p ? p.disc : 0;
  $('fStock').value = p?.stock || 'ready'; $('fType').value = p?.type || 'tee';
  $('tBest').checked = !!p?.tags.includes('best'); $('tNew').checked = p ? p.tags.includes('new') : true;
