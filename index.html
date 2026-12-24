@@ -70,6 +70,13 @@ select,.field input,.field textarea{width:100%;background:var(--card);border:1px
 .btn.danger{background:none;color:var(--warn);border:1px solid var(--warn)}
 .btn.wide{width:100%}
 .info .btn{margin-top:auto}
+.stk{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.stk.low{color:var(--warn)}
+.stk.big{font-size:15px;margin:2px 0 0}
+.card.so .pic{opacity:.5}
+.tag.out{background:var(--charcoal);color:var(--cream)}
+.btn.soldbtn{background:var(--soft);color:var(--mute);cursor:not-allowed;opacity:1}
+#addBtn:disabled{background:var(--soft);color:var(--mute);cursor:not-allowed;opacity:1;box-shadow:none}
 .empty{padding:40px 16px;text-align:center;color:var(--mute);grid-column:1/-1}
 
 dialog{border:0;padding:0;border-radius:22px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -273,9 +280,16 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
    <div class="cart" id="cart"></div>
    <div class="sum">
     <div id="sumRows" style="display:grid;gap:8px"></div>
-    <label class="field">Nama pemesan<input id="oName" autocomplete="name" placeholder="Nama lengkap"></label>
-    <label class="field">Kota / alamat kirim<textarea id="oAddr" rows="2" placeholder="Kota, kecamatan, alamat"></textarea></label>
-    <label class="field">Catatan<input id="oNote" placeholder="Contoh: dibungkus kado"></label>
+    <h3 style="font-size:18px;margin-top:6px">Format order</h3>
+    <label class="field">Nama penerima<input id="oName" autocomplete="name" placeholder="Nama lengkap penerima"></label>
+    <label class="field">No telp<input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+    <label class="field">Alamat<textarea id="oAddr" rows="3" autocomplete="street-address" placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota, kode pos"></textarea></label>
+    <div class="checks"><label><input type="checkbox" id="oDrop">Kirim sebagai dropship</label></div>
+    <div id="dropBox" class="form" hidden>
+     <label class="field">Nama pengirim<input id="oSName" placeholder="Nama toko / pengirim"></label>
+     <label class="field">No telp pengirim<input id="oSPhone" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
+    </div>
+    <label class="field">Catatan (opsional)<input id="oNote" placeholder="Contoh: dibungkus kado"></label>
     <a class="btn wide" id="waBtn" href="#home">Pesan via WhatsApp</a>
     <button class="btn alt wide" id="copyOrder" type="button">Salin pesanan</button>
     <p class="note" id="waNote"></p>
@@ -341,7 +355,11 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
     <p class="note" id="fFinal" style="margin:-4px 0 0"></p>
     <div class="g2">
      <label class="field">Ketersediaan<select id="fStock"><option value="ready">Ready stock</option><option value="po">Pre-order</option></select></label>
+     <label class="field">Stok (kosong = tidak dibatasi)<input id="fQty" type="number" inputmode="numeric" min="0" step="1" placeholder="Contoh: 5"></label>
+    </div>
+    <div class="g2">
      <label class="field">Ilustrasi pengganti<select id="fType"><option value="tee">Kaus</option><option value="shirt">Kemeja</option><option value="jacket">Outer / jaket</option><option value="pants">Celana</option><option value="skirt">Rok</option><option value="dress">Dress</option><option value="bag">Tas</option><option value="wallet">Dompet</option><option value="tumbler">Tumblr</option><option value="shoe">Sepatu / sendal</option><option value="watch">Jam</option><option value="hat">Topi</option></select></label>
+     <div class="field">Atur stok cepat<div class="qty"><button type="button" id="fqM" aria-label="Kurangi stok">−</button><span id="fqV">–</span><button type="button" id="fqP" aria-label="Tambah stok">+</button></div></div>
     </div>
     <div><div class="opt"><h4>Etalase</h4></div>
      <div class="checks"><label><input type="checkbox" id="tBest">Sale</label><label><input type="checkbox" id="tNew">New arrival</label></div>
@@ -414,6 +432,10 @@ const blob = id => PUB + id.split('/').map(encodeURIComponent).join('/');
 
 let P = [], CFG = {...DEF}, isAdmin = false, sb = null, session = null;
 const byId = id => P.find(p => p.id === id);
+const soldOut = p => p.qty === 0;
+const maxQ = p => p.qty == null ? 99 : p.qty;
+const inCart = (id, skip) => cart.reduce((a, x) => a + (x.id === id && x !== skip ? x.qty : 0), 0);
+const stokTxt = p => p.qty == null ? '' : p.qty === 0 ? 'Sold out' : p.qty <= 3 ? `Sisa ${p.qty}` : `Stok ${p.qty}`;
 
 /* data dari database dianggap tidak tepercaya: rapikan dulu */
 function clean(id, d) {
@@ -426,6 +448,7 @@ function clean(id, d) {
   type: Object.keys(SHAPES).includes(d.type) ? d.type : 'tee',
   tags: (Array.isArray(d.tags) ? d.tags : []).filter(t => ['best','new'].includes(t)),
   normal, disc: Math.min(num(d.disc), normal), stock: d.stock === 'po' ? 'po' : 'ready',
+  qty: d.stok == null || d.stok === '' ? null : Math.max(0, Math.round(Number(d.stok) || 0)),
   added: Date.parse(d.created_at) || Number(d.added) || 0, hidden: !!d.hidden, desc: s(d.descr ?? d.desc, 600),
   colors: colors.length ? colors : [{n: 'Standar', h: '#bca78d'}],
   sizes: (Array.isArray(d.sizes) ? d.sizes : []).map(x => s(x, 20)).filter(Boolean).slice(0, 20),
@@ -472,7 +495,7 @@ let cart = [];
 try { cart = JSON.parse(localStorage.getItem('ss-cart-v1')) || []; } catch (e) { cart = []; }
 if (!Array.isArray(cart)) cart = [];
 const save = () => { try { localStorage.setItem('ss-cart-v1', JSON.stringify(cart)); } catch (e) {} };
-const liveCart = () => cart.filter(x => { const p = byId(x.id); return p && !p.hidden; });
+const liveCart = () => cart.filter(x => { const p = byId(x.id); return p && !p.hidden && !soldOut(p); });
 
 let tt;
 function toast(msg) {
@@ -530,17 +553,19 @@ function list() {
   (!q || [p.name, p.code, p.cat, ...p.colors.map(c => c.n)].join(' ').toLowerCase().includes(q)));
  const s = {new:(a,b)=>b.added-a.added, low:(a,b)=>price(a)-price(b), high:(a,b)=>price(b)-price(a), disc:(a,b)=>b.disc-a.disc}[st.sort]
   || ((a, b) => (b.tags.includes('best') - a.tags.includes('best')) || (b.photos.length > 0) - (a.photos.length > 0) || b.added - a.added);
- return r.sort(s);
+ return r.sort((a, b) => (soldOut(a) - soldOut(b)) || s(a, b));
 }
 function card(p) {
- return `<article class="card">
-  <button class="pic" type="button" data-open="${esc(p.id)}" aria-label="Lihat ${esc(p.name)}">${cover(p)}<span class="tag">${p.stock === 'po' ? 'Pre-order' : p.tags.includes('new') ? 'Baru' : 'Ready'}</span></button>
+ const so = soldOut(p), sk = stokTxt(p);
+ return `<article class="card${so ? ' so' : ''}">
+  <button class="pic" type="button" data-open="${esc(p.id)}" aria-label="Lihat ${esc(p.name)}">${cover(p)}<span class="tag${so ? ' out' : ''}">${so ? 'Sold out' : p.stock === 'po' ? 'Pre-order' : p.tags.includes('new') ? 'Baru' : 'Ready'}</span></button>
   <div class="info">
    <h3>${esc(p.name)}</h3>
    <p class="cols">${p.colors.map(c => esc(c.n.toLowerCase())).join(' • ')}</p>
    ${p.disc ? `<p class="norm">Normal <s>${rp(p.normal)}</s></p><span class="off">Diskon ${rp(p.disc)}</span>` : ''}
    <p class="now">${p.disc ? '<span class="sale">SALE</span>' : ''}${rp(price(p))}</p>
-   <button class="btn" type="button" data-open="${esc(p.id)}">+ Daftar Belanja</button>
+   ${sk && !so ? `<p class="stk${p.qty <= 3 ? ' low' : ''}">${sk}</p>` : ''}
+   ${so ? '<button class="btn soldbtn" type="button" disabled>Sold out</button>' : `<button class="btn" type="button" data-open="${esc(p.id)}">+ Daftar Belanja</button>`}
   </div></article>`;
 }
 let loaded = false;
@@ -582,7 +607,7 @@ function openP(id) {
   <div class="gal" id="gal" tabindex="0" aria-label="Galeri foto">${g.map(s => `<div>${s.html}</div>`).join('')}</div>
   ${g.length > 1 ? `<div class="thumbs scroll" id="thumbs">${g.map((s, i) => `<button type="button" data-t="${i}" aria-label="Foto ${i + 1}">${s.html}</button>`).join('')}</div>` : ''}
   <div class="row2">${p.photos.length ? `<a class="btn alt" id="orig" href="${blob(p.photos[0])}" target="_blank" rel="noopener">Buka foto asli</a>` : `<button class="btn alt" type="button" id="prev">‹ Sebelumnya</button>`}<button class="btn alt" type="button" id="next">Foto berikutnya ›</button></div>
-  <div><p class="note" style="margin:0 0 4px">${p.code ? 'Kode ' + esc(p.code) + ' · ' : ''}${p.stock === 'po' ? 'Pre-order' : 'Ready stock'}${p.hidden ? ' · disembunyikan' : ''}</p><h2 class="dname">${esc(p.name)}</h2></div>
+  <div><p class="note" style="margin:0 0 4px">${p.code ? 'Kode ' + esc(p.code) + ' · ' : ''}${p.stock === 'po' ? 'Pre-order' : 'Ready stock'}${p.hidden ? ' · disembunyikan' : ''}</p>${stokTxt(p) ? `<p class="stk big${p.qty <= 3 ? ' low' : ''}">${stokTxt(p)}</p>` : ''}<h2 class="dname">${esc(p.name)}</h2></div>
   ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
   <div class="price">
    <div><small>Harga normal</small><b>${p.disc ? `<s>${rp(p.normal)}</s>` : rp(p.normal)}</b></div>
@@ -592,7 +617,7 @@ function openP(id) {
   <div class="opt"><h4>Warna</h4><div class="pills" id="pC">${p.colors.map((c, i) => `<button type="button" data-c="${i}"><span class="dot" style="background:${c.h}"></span>${esc(c.n)}</button>`).join('')}</div></div>
   ${p.sizes.length ? `<div class="opt"><h4>Ukuran</h4><div class="pills" id="pS">${p.sizes.map((s, i) => `<button type="button" data-s="${i}">${esc(s)}</button>`).join('')}</div></div>` : ''}
   <div class="opt"><h4>Jumlah</h4><div class="qty"><button type="button" id="qM" aria-label="Kurangi">−</button><span id="qV">1</span><button type="button" id="qP" aria-label="Tambah">+</button></div></div>
-  <button class="btn wide" type="button" id="addBtn">+ Tambah ke Daftar Belanja</button>
+  <button class="btn wide" type="button" id="addBtn"${soldOut(p) ? ' disabled' : ''}>${soldOut(p) ? 'Sold out' : '+ Tambah ke Daftar Belanja'}</button>
   <div class="actions"><button class="btn alt" type="button" id="copyP">Salin detail produk</button>${isAdmin ? `<button class="btn alt" type="button" id="editP">Ubah produk</button>` : ''}</div>`;
  syncOpt();
  if (!$('dlg').open) $('dlg').showModal();
@@ -622,7 +647,7 @@ $('dBody').addEventListener('click', e => {
  else if (t.dataset.c) { cur.ci = +t.dataset.c; syncOpt(); if (!cur.p.photos.length) goSlide(cur.ci); }
  else if (t.dataset.s) { cur.si = +t.dataset.s; syncOpt(); }
  else if (t.id === 'qM') { cur.qty = Math.max(1, cur.qty - 1); syncOpt(); }
- else if (t.id === 'qP') { cur.qty = Math.min(99, cur.qty + 1); syncOpt(); }
+ else if (t.id === 'qP') { const mx = Math.max(1, maxQ(cur.p) - inCart(cur.p.id)); if (cur.qty >= mx) toast(`Stok tersisa ${maxQ(cur.p)}`); cur.qty = Math.min(mx, 99, cur.qty + 1); syncOpt(); }
  else if (t.id === 'addBtn') addCart();
  else if (t.id === 'editP') { $('dlg').close(); editProduct(cur.p.id); location.hash = 'admin'; }
  else if (t.id === 'copyP') {
@@ -641,7 +666,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-open
 
 /* ---------- daftar belanja ---------- */
 function addCart() {
- const {p, ci, si, qty} = cur;
+ const {p, ci, si} = cur;
+ if (soldOut(p)) return;
+ const room = maxQ(p) - inCart(p.id);
+ if (room <= 0) { toast(`Stok ${p.name} sudah habis di daftar belanjamu`); return; }
+ const qty = Math.min(cur.qty, room);
  const c = p.colors[ci].n, s = p.sizes[si] || '-';
  const ex = cart.find(x => x.id === p.id && x.c === c && x.s === s);
  if (ex) ex.qty = Math.min(99, ex.qty + qty); else cart.push({id:p.id, c, s, qty});
@@ -655,11 +684,32 @@ function badge() {
 function totals() {
  return liveCart().reduce((a, x) => { const p = byId(x.id); a.n += p.normal * x.qty; a.d += p.disc * x.qty; a.q += x.qty; return a; }, {n:0, d:0, q:0});
 }
+const OF = ['oName','oPhone','oAddr','oSName','oSPhone','oNote'];
+const v = i => $(i).value.trim();
 function orderText() {
  const t = totals();
  const lines = liveCart().map((x, i) => { const p = byId(x.id); return `${i + 1}. ${p.name}${p.code ? ' (' + p.code + ')' : ''} - ${x.c}${x.s !== '-' ? ', ' + x.s : ''} x${x.qty} = ${rp(price(p) * x.qty)}`; });
- return `Halo ${CFG.store}, saya mau pesan:\n${lines.join('\n')}\n\nTotal: ${rp(t.n - t.d)} (hemat ${rp(t.d)})\nNama: ${$('oName').value || '-'}\nAlamat: ${$('oAddr').value || '-'}\nCatatan: ${$('oNote').value || '-'}`;
+ let m = `🌻FORMAT ORDER 🌻\n\nNama Penerima : ${v('oName')}\nNo Telp : ${v('oPhone')}\nAlamat : ${v('oAddr')}\n`;
+ if ($('oDrop').checked) m += `\n-Dropship-\nNama Pengirim : ${v('oSName')}\nNo telp pengirim : ${v('oSPhone')}\n`;
+ m += `\nPesanan :\n${lines.join('\n')}\n\nTotal : ${rp(t.n - t.d)}`;
+ if (v('oNote')) m += `\nCatatan : ${v('oNote')}`;
+ return m;
 }
+function missing() {
+ const need = [['oName','Nama penerima'],['oPhone','No telp'],['oAddr','Alamat']];
+ if ($('oDrop').checked) need.push(['oSName','Nama pengirim'],['oSPhone','No telp pengirim']);
+ return need.find(([i]) => !v(i));
+}
+function checkOrder() {
+ if (!liveCart().length) { toast('Daftar belanja masih kosong'); return false; }
+ const m = missing(); if (m) { toast(m[1] + ' belum diisi'); $(m[0]).focus(); return false; }
+ return true;
+}
+try { const o = JSON.parse(localStorage.getItem('ss-order-v1')) || {}; OF.forEach(i => { if (typeof o[i] === 'string' && i !== 'oNote') $(i).value = o[i]; }); $('oDrop').checked = !!o.drop; } catch (e) {}
+const saveOrder = () => { try { const o = {drop: $('oDrop').checked}; OF.forEach(i => o[i] = $(i).value); localStorage.setItem('ss-order-v1', JSON.stringify(o)); } catch (e) {} };
+const syncDrop = () => { $('dropBox').hidden = !$('oDrop').checked; };
+syncDrop();
+$('oDrop').addEventListener('change', () => { syncDrop(); saveOrder(); updWa(); });
 function renderCart() {
  const t = totals(), lc = liveCart();
  $('cart').innerHTML = !loaded ? '<div class="panel empty">Memuat…</div>' : lc.length ? lc.map(x => {
@@ -680,14 +730,14 @@ function updWa() {
 }
 $('cart').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
- if (b.dataset.dq) { const x = cart[+b.dataset.dq]; x.qty = Math.min(99, x.qty + +b.dataset.d); if (x.qty < 1) cart.splice(+b.dataset.dq, 1); }
+ if (b.dataset.dq) { const x = cart[+b.dataset.dq], p = byId(x.id), mx = Math.min(99, maxQ(p) - inCart(x.id, x)); if (+b.dataset.d > 0 && x.qty >= mx) toast(`Stok tersisa ${maxQ(p)}`); x.qty = Math.min(mx, x.qty + +b.dataset.d); if (x.qty < 1) cart.splice(+b.dataset.dq, 1); }
  else if (b.dataset.rm) cart.splice(+b.dataset.rm, 1);
  else return;
  save(); badge(); renderCart();
 });
-['oName', 'oAddr', 'oNote'].forEach(i => $(i).addEventListener('input', updWa));
-$('waBtn').addEventListener('click', e => { if (!liveCart().length) { e.preventDefault(); toast('Daftar belanja masih kosong'); } });
-$('copyOrder').addEventListener('click', () => liveCart().length ? copy(orderText(), 'Pesanan disalin, tempel di chat admin') : toast('Daftar belanja masih kosong'));
+OF.forEach(i => $(i).addEventListener('input', () => { saveOrder(); updWa(); }));
+$('waBtn').addEventListener('click', e => { updWa(); if (!checkOrder()) e.preventDefault(); });
+$('copyOrder').addEventListener('click', () => { if (checkOrder()) copy(orderText(), 'Format order disalin, tempel di chat admin'); });
 
 
 /* ================= ADMIN ================= */
@@ -704,7 +754,7 @@ function renderAdmin() {
  $('alist').innerHTML = r.length ? r.map(p => `<div class="arow${edit?.id === p.id ? ' on' : ''}">
    <div class="th">${cover(p)}</div>
    <div><b>${esc(p.name)}</b><p>${esc(p.cat)} · ${rp(price(p))} · ${p.photos.length} foto</p>
-    <p>${p.hidden ? '<span class="pill hid">Disembunyikan</span>' : ''}${p.stock === 'po' ? '<span class="pill">Pre-order</span>' : ''}${p.tags.map(t => `<span class="pill">${{best:'Sale',new:'New arrival'}[t]}</span>`).join('')}</p></div>
+    <p>${p.hidden ? '<span class="pill hid">Disembunyikan</span>' : ''}${p.qty != null ? `<span class="pill${p.qty === 0 ? ' hid' : ''}">${stokTxt(p)}</span>` : ''}${p.stock === 'po' ? '<span class="pill">Pre-order</span>' : ''}${p.tags.map(t => `<span class="pill">${{best:'Sale',new:'New arrival'}[t]}</span>`).join('')}</p></div>
    <button class="btn alt" type="button" data-edit="${esc(p.id)}">Ubah</button></div>`).join('')
   : '<p class="empty">Belum ada produk. Isi formulir untuk menambah produk pertama.</p>';
 }
@@ -727,7 +777,7 @@ function editProduct(id) {
  $('fTitle').textContent = p ? 'Ubah produk' : 'Produk baru';
  $('fName').value = p?.name || ''; $('fCode').value = p?.code || ''; $('fCat').value = CATS.includes(p?.cat) ? p.cat : 'Baju/Celana';
  $('fNormal').value = p ? p.normal : ''; $('fDisc').value = p ? p.disc : 0;
- $('fStock').value = p?.stock || 'ready'; $('fType').value = p?.type || 'tee';
+ $('fStock').value = p?.stock || 'ready'; $('fQty').value = p?.qty ?? ''; showQ(); $('fType').value = p?.type || 'tee';
  $('tBest').checked = !!p?.tags.includes('best'); $('tNew').checked = p ? p.tags.includes('new') : true;
  $('fColors').value = p ? p.colors.filter(c => c.n !== 'Standar').map(c => c.n).join(', ') : '';
  $('fSizes').value = p ? p.sizes.join(', ') : ''; $('fDesc').value = p?.desc || ''; $('fHidden').checked = !!p?.hidden;
@@ -757,6 +807,10 @@ function finalPrice() {
  $('fFinal').textContent = n ? `Harga setelah diskon: ${rp(Math.max(0, n - d))}${d > n ? ' (diskon melebihi harga normal)' : ''}` : '';
 }
 $('fCat').addEventListener('change', () => { if (!edit?.photos.length) $('fType').value = CAT_TYPE[$('fCat').value] || 'tee'; });
+function showQ() { const q = $('fQty').value; $('fqV').textContent = q === '' ? '–' : q === '0' ? 'Sold out' : q; }
+$('fQty').addEventListener('input', showQ);
+$('fqM').addEventListener('click', () => { const q = Number($('fQty').value) || 0; $('fQty').value = Math.max(0, q - 1); showQ(); });
+$('fqP').addEventListener('click', () => { const q = $('fQty').value === '' ? 0 : Number($('fQty').value) || 0; $('fQty').value = q + 1; showQ(); });
 $('fNormal').addEventListener('input', finalPrice); $('fDisc').addEventListener('input', finalPrice);
 $('resetBtn').addEventListener('click', () => editProduct(edit?.id || null));
 
@@ -773,6 +827,7 @@ async function shrink(file) {
 }
 function errMsg(e) {
  const m = String(e?.message || e || '');
+ if (/stok/i.test(m) && /column|schema/i.test(m)) return 'Kolom stok belum ada di database. Jalankan file supabase/stok.sql di SQL Editor Supabase, lalu simpan lagi.';
  if (/row-level security|permission|not authorized|unauthorized|jwt/i.test(m)) return 'Akun ini tidak punya izin admin, atau sesi sudah habis. Coba keluar lalu masuk lagi.';
  if (/exceeded|quota|too large|payload/i.test(m)) return 'File terlalu besar atau penyimpanan penuh.';
  if (/fetch|network/i.test(m)) return 'Koneksi terputus. Coba lagi.';
@@ -804,7 +859,8 @@ $('pform').addEventListener('submit', async e => {
    normal: Math.max(0, Math.round(Number($('fNormal').value) || 0)), disc: Math.max(0, Math.round(Number($('fDisc').value) || 0)),
    colors: $('fColors').value.split(',').map(n => n.trim().slice(0, 30)).filter(Boolean).slice(0, 12).map(n => ({n, h: guessHex(n)})),
    sizes: $('fSizes').value.split(',').map(s => s.trim()).filter(Boolean),
-   descr: $('fDesc').value.trim(), hidden: $('fHidden').checked, photos: ids
+   descr: $('fDesc').value.trim(), hidden: $('fHidden').checked, photos: ids,
+   stok: $('fQty').value === '' ? null : Math.max(0, Math.round(Number($('fQty').value) || 0))
   };
   row.disc = Math.min(row.disc, row.normal);
   if (edit.id) must(await sb.from('products').update(row).eq('id', edit.id));

@@ -120,3 +120,6 @@ where not exists (select 1 from public.products);
 -- insert into public.admins (user_id)
 -- select id from auth.users where email = 'email-admin@contoh.com';
 -- =========================================================
+
+-- 7. Kolom stok (kosong = tidak dibatasi, 0 = sold out)
+alter table public.products add column if not exists stok integer check (stok >= 0);
